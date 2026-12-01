@@ -2,6 +2,7 @@ name: Windows native process monitor
 
 on:
   pull_request:
+    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
     paths:
       - "src-tauri/src/commands/process.rs"
       - "src-tauri/src/commands/windows_process_snapshot.rs"
@@ -12,8 +13,13 @@ on:
       - ".github/workflows/windows-process-monitor.yml"
   workflow_dispatch:
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   windows-native:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -34,3 +40,5 @@ jobs:
         run: cargo test --manifest-path src-tauri/Cargo.toml --lib --target x86_64-pc-windows-msvc
       - name: Compile Windows desktop executable
         run: cargo check --manifest-path src-tauri/Cargo.toml --bin codex-switcher --target x86_64-pc-windows-msvc
+
+    timeout-minutes: 35
