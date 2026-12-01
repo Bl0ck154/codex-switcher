@@ -2,14 +2,20 @@ name: Linux startup regression tests
 
 on:
   pull_request:
+    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
   push:
     branches: [main, 'fix/**']
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   linux-startup:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,3 +29,5 @@ jobs:
           "$RUNNER_TEMP/linux-gtk-tests"
       - name: Test the Linux entry point before Tauri initialization
         run: node --experimental-strip-types --test tests/linuxGtkStartup.test.ts
+
+    timeout-minutes: 15
